@@ -15,18 +15,13 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
         // 用默认数据存储，localStorage / Service Worker 才能保留（收藏、设置、离线）
         config.websiteDataStore = WKWebsiteDataStore.default()
 
-        webView = WKWebView(frame: .zero, configuration: config)
+        // 直接用全屏 frame + autoresizing，避免 Auto Layout 在部分设备上失效
+        webView = WKWebView(frame: view.bounds, configuration: config)
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
-        webView.scrollView.contentInsetAdjustmentBehavior = .always
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
         view.addSubview(webView)
-        webView.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([
-            webView.topAnchor.constraint(equalTo: view.topAnchor),
-            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-        ])
 
         locationManager.delegate = self
         locationManager.requestWhenInUseAuthorization()
@@ -34,6 +29,11 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
         if let url = Bundle.main.url(forResource: "hk-bus-eta", withExtension: "html") {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        webView.frame = view.bounds   // 始终保持全屏
     }
 
     // 外部链接用系统浏览器打开（高德/百度/Apple 地图导航等）
