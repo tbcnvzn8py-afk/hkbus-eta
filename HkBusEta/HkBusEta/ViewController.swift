@@ -12,10 +12,8 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
 
         let config = WKWebViewConfiguration()
         config.preferences.javaScriptEnabled = true
-        // 用默认数据存储，localStorage / Service Worker 才能保留（收藏、设置、离线）
         config.websiteDataStore = WKWebsiteDataStore.default()
 
-        // 直接用全屏 frame + autoresizing，避免 Auto Layout 在部分设备上失效
         webView = WKWebView(frame: view.bounds, configuration: config)
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         webView.navigationDelegate = self
@@ -33,7 +31,22 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        webView.frame = view.bounds   // 始终保持全屏
+        webView.frame = view.bounds
+    }
+
+    // 页面加载后强制视口为设备宽度（否则 WKWebView 会按桌面宽度排版，内容缩成一条）
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        let js = """
+        (function(){
+          var m = document.querySelector('meta[name="viewport"]');
+          if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); }
+          m.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
+          document.documentElement.style.width = '100%';
+          document.body.style.width = '100%';
+          document.body.style.margin = '0';
+        })();
+        """
+        webView.evaluateJavaScript(js, completionHandler: nil)
     }
 
     // 外部链接用系统浏览器打开（高德/百度/Apple 地图导航等）
