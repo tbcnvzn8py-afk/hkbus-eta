@@ -8,7 +8,9 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        // 用屏幕尺寸兜底，避免 view.bounds 在加载早期不是全屏
+        view.frame = UIScreen.main.bounds
+        view.backgroundColor = .black
 
         let config = WKWebViewConfiguration()
         config.preferences.javaScriptEnabled = true
@@ -19,6 +21,10 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.backgroundColor = .black
+        webView.isOpaque = false
+        // 跟随应用深色，避免变成浅色并出现上下黑边
+        webView.overrideUserInterfaceStyle = .dark
         view.addSubview(webView)
 
         locationManager.delegate = self
@@ -34,7 +40,6 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
         webView.frame = view.bounds
     }
 
-    // 页面加载后强制视口为设备宽度（否则 WKWebView 会按桌面宽度排版，内容缩成一条）
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         let js = """
         (function(){
@@ -44,6 +49,7 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
           document.documentElement.style.width = '100%';
           document.body.style.width = '100%';
           document.body.style.margin = '0';
+          document.body.style.background = '#0D1013';
         })();
         """
         webView.evaluateJavaScript(js, completionHandler: nil)
