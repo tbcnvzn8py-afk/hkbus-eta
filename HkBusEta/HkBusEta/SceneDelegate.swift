@@ -5,8 +5,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
-        let window = UIWindow(windowScene: windowScene)
-        window.frame = windowScene.screen.bounds          // 显式全屏
+        let window = UIWindow(windowScene: windowScene)   // 尺寸交给系统管理，避免手动设置导致黑边
         window.rootViewController = ViewController()
         self.window = window
         window.makeKeyAndVisible()
