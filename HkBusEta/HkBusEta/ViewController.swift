@@ -14,13 +14,13 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
         config.preferences.javaScriptEnabled = true
         config.websiteDataStore = WKWebsiteDataStore.default()
 
-        // 标准全屏：Auto Layout 四边约束到 view（不手动设 frame，避免高度被算错）
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.contentInsetAdjustmentBehavior = .automatic
         view.addSubview(webView)
         webView.translatesAutoresizingMaskIntoConstraints = false
+        // 标准全屏：四边约束到 view
         NSLayoutConstraint.activate([
             webView.topAnchor.constraint(equalTo: view.topAnchor),
             webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -36,16 +36,22 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
         }
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // 再保证一次：view 与 webView 都是全屏（避免加载早期 bounds 异常）
+        view.frame = view.window?.bounds ?? UIScreen.main.bounds
+        webView.frame = view.bounds
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        // 用真实视口高度，避免 100vh 在 WKWebView 里被算错而露出上下黑边
+        // 关键：用百分比高度，不用 100vh / innerHeight（它们在 WKWebView 里会被算错，导致上下黑边）
         let js = """
         (function(){
           var m = document.querySelector('meta[name="viewport"]');
           if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); }
           m.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
-          var h = window.innerHeight + 'px';
-          document.documentElement.style.height = h;
-          document.body.style.minHeight = h;
+          document.documentElement.style.height = '100%';
+          document.body.style.minHeight = '100%';
           document.body.style.margin = '0';
         })();
         """
