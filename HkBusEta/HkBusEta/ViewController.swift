@@ -8,24 +8,26 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // 用屏幕尺寸兜底，避免 view.bounds 在加载早期不是全屏
-        view.frame = UIScreen.main.bounds
-        view.backgroundColor = .black
+        view.backgroundColor = .systemBackground
 
         let config = WKWebViewConfiguration()
         config.preferences.javaScriptEnabled = true
         config.websiteDataStore = WKWebsiteDataStore.default()
 
-        webView = WKWebView(frame: view.bounds, configuration: config)
-        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // 标准全屏：Auto Layout 四边约束到 view（不手动设 frame，避免高度被算错）
+        webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.backgroundColor = .black
-        webView.isOpaque = false
-        // 跟随应用深色，避免变成浅色并出现上下黑边
-        webView.overrideUserInterfaceStyle = .dark
+        webView.overrideUserInterfaceStyle = .unspecified   // 跟随系统深浅色
         view.addSubview(webView)
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: view.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+        ])
 
         locationManager.delegate = self
         locationManager.requestWhenInUseAuthorization()
@@ -35,21 +37,17 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
         }
     }
 
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        webView.frame = view.bounds
-    }
-
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        // 用真实视口高度，避免 100vh 在 WKWebView 里被算错而露出上下黑边
         let js = """
         (function(){
           var m = document.querySelector('meta[name="viewport"]');
           if (!m) { m = document.createElement('meta'); m.name = 'viewport'; document.head.appendChild(m); }
           m.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
-          document.documentElement.style.width = '100%';
-          document.body.style.width = '100%';
+          var h = window.innerHeight + 'px';
+          document.documentElement.style.height = h;
+          document.body.style.minHeight = h;
           document.body.style.margin = '0';
-          document.body.style.background = '#0D1013';
         })();
         """
         webView.evaluateJavaScript(js, completionHandler: nil)
