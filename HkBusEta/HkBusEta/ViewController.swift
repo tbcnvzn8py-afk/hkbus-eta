@@ -19,7 +19,6 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
         webView.navigationDelegate = self
         webView.allowsBackForwardNavigationGestures = true
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.overrideUserInterfaceStyle = .unspecified   // 跟随系统深浅色
         view.addSubview(webView)
         webView.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
