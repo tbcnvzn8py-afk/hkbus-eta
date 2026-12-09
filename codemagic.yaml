@@ -1,0 +1,21 @@
+workflows:
+  ios-unsigned:
+    name: iOS unsigned IPA
+    environment:
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Build unsigned app
+        script: |
+          set -e
+          cd HkBusEta
+          xcodebuild -project HkBusEta.xcodeproj -scheme HkBusEta -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM=""
+      - name: Package IPA
+        script: |
+          set -e
+          cd HkBusEta
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/HkBusEta.app Payload/
+          zip -r ../HkBusEta-unsigned.ipa Payload
+    artifacts:
+      - HkBusEta-unsigned.ipa
