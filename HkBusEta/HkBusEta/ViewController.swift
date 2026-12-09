@@ -12,7 +12,8 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
 
         let config = WKWebViewConfiguration()
         config.preferences.javaScriptEnabled = true
-        config.websiteDataStore = WKWebsiteDataStore.default()
+        // 非持久化存储 + 禁用 Service Worker，避免缓存旧页面造成显示异常
+        config.websiteDataStore = WKWebsiteDataStore.nonPersistent()
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
@@ -52,6 +53,7 @@ class ViewController: UIViewController, WKNavigationDelegate, CLLocationManagerD
           m.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
           document.documentElement.style.height = '100%';
           document.body.style.minHeight = '100%';
+          if (navigator.serviceWorker) { navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); }); }
           document.body.style.margin = '0';
         })();
         """
